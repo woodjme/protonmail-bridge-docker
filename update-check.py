@@ -110,3 +110,16 @@ if response.status_code == 201:
 else:
     print(f"Failed to create PR: {response.status_code} {response.text}")
     exit(1)
+
+# A PR opened with the workflow's own token does not start other workflows, so
+# start its test build here.
+response = requests.post(
+    f"https://api.github.com/repos/{repo}/actions/workflows/build.yaml/dispatches",
+    json={"ref": branch},
+    headers=api_headers,
+    timeout=30,
+)
+
+if not response.ok:
+    print(f"Failed to start the test build: {response.status_code} {response.text}")
+    exit(1)

@@ -35,7 +35,11 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'pull_request' && needs.changes.outputs.build == 'true'
+    # update-check.py dispatches this on the version bump branches it opens.
+    if: |
+      !cancelled() &&
+      ((github.event_name == 'pull_request' && needs.changes.outputs.build == 'true') ||
+       (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master'))
     steps:
       - name: Checkout
         uses: actions/checkout@v7
