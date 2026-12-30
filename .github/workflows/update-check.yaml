@@ -35,16 +35,24 @@ jobs:
        github.event_name == 'schedule' ||
        github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && github.ref == 'refs/heads/master'))
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     steps:
     - name: Checkout
       uses: actions/checkout@v7
-      with:
-        token: ${{ secrets.PERSONAL_TOKEN }}
+    # GitHub disables scheduled workflows after 60 days without repository activity.
+    - name: Keep the schedule enabled
+      if: github.event_name == 'schedule'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow enable update-check.yaml
     - name: Install dependencies
       run: pip install requests
     - name: Check Update
       env:
-        GITHUB_TOKEN: ${{ secrets.PERSONAL_TOKEN }}
+        GITHUB_TOKEN: ${{ github.token }}
         GITHUB_REPOSITORY: ${{ github.repository }}
       run: python3 update-check.py ${{ github.event_name == 'pull_request' }}
 
